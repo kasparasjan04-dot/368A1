@@ -11,6 +11,7 @@ import socket
 import threading
 
 client_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+client_socket.bind(('127.0.0.1', 3333))
 client_socket.settimeout(300.0)
 addr = ("127.0.0.1", 12000)
 

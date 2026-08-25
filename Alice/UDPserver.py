@@ -10,14 +10,14 @@ import threading
 import socket
 
 server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-server_socket.bind(('', 12000))
+server_socket.bind(('', 5555))
 
 cAddress = None
 
 
 def recieved():
     global cAddress
-    while True:
+    while True:git
         message, cAddress = server_socket.recvfrom(1024)
         print(f"\n{message.decode():>60}")
 
