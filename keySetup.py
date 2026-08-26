@@ -25,7 +25,6 @@ privateKey = key.export_key() #private key is converted into a usable format
 publicKey = key.publickey().export_key() #public separated and converted into a usable format
 
 fingerprint = hashlib.sha1(publicKey).hexdigest()
-print(fingerprint)
 
 
 with open('Alice/private.pem', 'wb') as f:
