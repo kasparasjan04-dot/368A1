@@ -17,7 +17,7 @@ cAddress = None
 
 def recieved():
     global cAddress
-    while True:git
+    while True:
         message, cAddress = server_socket.recvfrom(1024)
         print(f"\n{message.decode():>60}")
 
