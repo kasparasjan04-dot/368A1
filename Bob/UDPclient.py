@@ -108,6 +108,11 @@ def clientKeyEstablishment(addr):
 
 
 #phase 2 encrypted chat:
+
+
+
+
+
 def clientChat(SSK, addr):
 
     RC4tool = ARC4.new(SSK)#creating the rc4 encryption and decryption tool
@@ -116,24 +121,57 @@ def clientChat(SSK, addr):
         while True:    
             erMsg, dontSave = client_socket.recvfrom(4096)
             # decode the data with rc4 and the ssk then check the integrity hash
-            rMsg = RC4tool.decrypt(erMsg)
+            prerMsg = RC4tool.decrypt(erMsg)
+            #finding the hash for the mac
+            rMsgBytes = prerMsg[:-20]#skip last 20 bytes thats where the hash lives
+            rHash = prerMsg[-20:]#only the last 20 bytes thats where the hash is
 
-            print(f"\n{rMsg.decode():>60}")
+            #calcualte the hash:
+            hCheck = hashlib.sha1(SSK + rMsgBytes).digest()
+
+            #check if hashes match
+            if (rHash == hCheck):
+                print(f"\n{rMsgBytes.decode():>60}")
+
+            else:
+                print("Decryption Error")
 
     t = threading.Thread(target=recieved, daemon=True)
     t.start()
 
+
+
+
     while True:
         msg = input()
+        msgBytes = msg.encode()
         if msg == "exit":
             print("exiting")
+
             #maybe send something to server to tell them im exiting
             break
 
+        # add mac before sending h = H(ssk, m) using SHA-1
+        
+        h = hashlib.sha1(SSK + msgBytes).digest()
+
+        # making the final message before encryption (m || h)
+        finalMsg = msgBytes + h #cant use f"{}{}" bc then it woudl convert my msg to a string
+
 
         #encrypt the message before sending
-        eMsg = RC4tool.encrypt(msg.encode())
+        eMsg = RC4tool.encrypt(finalMsg)#no encoding it was already encoded beforhand
         client_socket.sendto(eMsg, addr)
+
+
+        
+
+
+
+
+
+
+
 
 
 

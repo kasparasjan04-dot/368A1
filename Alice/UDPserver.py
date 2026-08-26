@@ -118,7 +118,7 @@ def serverKeyEstablishment(servername):
 
 
 
-
+#phase 2
 
 
 
@@ -130,8 +130,20 @@ def serverChat(SSK, cAddress):
         while True:
             erMsg, dontSave = server_socket.recvfrom(4096)
             # need to decrypt the message
-            rMsg = RC4tool.decrypt(erMsg)
-            print(f"\n{rMsg.decode():>60}")
+            prerMsg = RC4tool.decrypt(erMsg)
+            #split the message and the hash
+            rMsgBytes = prerMsg[:-20]#skip last 20 bytes thats where the hash lives
+            rHash = prerMsg[-20:]#only the last 20 bytes thats where the hash is
+
+            #cauculate the hash
+            hCheck = hashlib.sha1(SSK + rMsgBytes).digest()
+
+            #check if hashes match
+            if (rHash == hCheck):
+                print(f"\n{rMsgBytes.decode():>60}")
+
+            else:
+                print("Decryption Error")
 
 
     t = threading.Thread(target=recieved, daemon=True)
@@ -141,9 +153,32 @@ def serverChat(SSK, cAddress):
     while True:
 
         msg = input()
-        #encrypt x with rc4 and ssk
-        eMsg = RC4tool.encrypt(msg.encode())
+        msgBytes = msg.encode()
+
+# add mac before sending h = H(ssk, m) using SHA-1
+        
+        h = hashlib.sha1(SSK + msgBytes).digest()
+
+        # making the final message before encryption (m || h)
+        finalMsg = msgBytes + h #cant use f"{}{}" bc then it woudl convert my msg to a string
+
+
+        #encrypt the message before sending
+        eMsg = RC4tool.encrypt(finalMsg)#no encoding it was already encoded beforhand
+
+
         server_socket.sendto(eMsg, cAddress)
+
+
+
+
+
+
+
+
+
+
+
 
 
 
