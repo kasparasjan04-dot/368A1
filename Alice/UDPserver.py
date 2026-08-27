@@ -2,9 +2,6 @@
 # Posted by bsa, modified by community. See post 'Timeline' for change history
 # Retrieved 2026-08-11, License - CC BY-SA 3.0
 
-# t = threading.Thread(target=function_name, args=(arg1,), daemon=True)
-# t.start()
-
 import hashlib
 from Crypto.Cipher import ARC4
 from Crypto.PublicKey import RSA
@@ -15,14 +12,15 @@ import socket
 
 server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 server_socket.bind(('', 5555))
-
 cAddress = None
-
-#phase one key establishment
 servername = "Alice"
+
+
+#phase one authentication and key establishment
+
+
 def serverKeyEstablishment(servername):
-
-
+    print("Starting server...")
 
     while True:
         #1waiting for the first message from client
@@ -32,7 +30,6 @@ def serverKeyEstablishment(servername):
         message1 = rmessage1.decode()
 
         rUsername, nonce1 = message1.split(",")
-        print(f"recieved nonce1 form {rUsername}")
 
         #2 send out msg2 with name, public key, second nonce
 
@@ -97,7 +94,7 @@ def serverKeyEstablishment(servername):
             continue
 
         
-        print("inccorect pasword")
+        print("Connection established")
         z = "Connection Okay"
         server_socket.sendto(z.encode(), cAddress)
 
@@ -120,17 +117,23 @@ def serverKeyEstablishment(servername):
 
 #phase 2
 
-
+chat_active = True
 
 def serverChat(SSK, cAddress):
 
-    RC4tool = ARC4.new(SSK)#creating the rc4 encryption and decryption tool
+    global chat_active
+    chat_active = True
 
     def recieved():
+
+        global chat_active
+
         while True:
             erMsg, dontSave = server_socket.recvfrom(4096)
+
+            RC4decTool = ARC4.new(SSK)#creating the rc4 decryption tool, need 2 different tools to maintain reliability otherwise a dropped packet wil lthrow everything off
             # need to decrypt the message
-            prerMsg = RC4tool.decrypt(erMsg)
+            prerMsg = RC4decTool.decrypt(erMsg)
             #split the message and the hash
             rMsgBytes = prerMsg[:-20]#skip last 20 bytes thats where the hash lives
             rHash = prerMsg[-20:]#only the last 20 bytes thats where the hash is
@@ -140,19 +143,35 @@ def serverChat(SSK, cAddress):
 
             #check if hashes match
             if (rHash == hCheck):
-                print(f"\n{rMsgBytes.decode():>60}")
+                if (rMsgBytes.decode() == "exit"):
+                    print("Conneciton closed, press ENTER to restart")
+                    chat_active = False
+                    break
+                print("\r" + " " * 30 + "\r", end="")
+                print(f"Client: {rMsgBytes.decode():>60}")
+                print("Enter the message: ", end="", flush=True)
 
             else:
+                print("\r" + " " * 30 + "\r", end="")
                 print("Decryption Error")
+                print("Enter the message: ", end="", flush=True)
+
 
 
     t = threading.Thread(target=recieved, daemon=True)
     t.start()
 
 
-    while True:
+    while chat_active:
 
-        msg = input()
+        msg = input("Enter the message: ")
+
+        if (chat_active == False):
+            break
+
+
+        
+        RC4encTool = ARC4.new(SSK)#creating the rc4 encryption tool
         msgBytes = msg.encode()
 
 # add mac before sending h = H(ssk, m) using SHA-1
@@ -164,7 +183,7 @@ def serverChat(SSK, cAddress):
 
 
         #encrypt the message before sending
-        eMsg = RC4tool.encrypt(finalMsg)#no encoding it was already encoded beforhand
+        eMsg = RC4encTool.encrypt(finalMsg)#no encoding it was already encoded beforhand
 
 
         server_socket.sendto(eMsg, cAddress)
@@ -183,9 +202,8 @@ def serverChat(SSK, cAddress):
 
 
 if __name__ == "__main__":
-    print("Starting server...")
+    while True:
+        SSK, cAddress = serverKeyEstablishment(servername)
 
-    SSK, cAddress = serverKeyEstablishment(servername)
-
-    serverChat(SSK, cAddress)
+        serverChat(SSK, cAddress)
 
